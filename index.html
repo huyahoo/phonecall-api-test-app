@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com;">
+    <title>電話API 自動テストツール</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Inter', 'Noto Sans JP', sans-serif; }
+        .btn-disabled { opacity: 0.5; cursor: not-allowed; }
+        .spinner { border-top-color: transparent; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-4xl">
+        <header class="mb-8 text-center">
+            <h1 class="text-3xl font-bold text-gray-900">電話API 自動テストツール</h1>
+            <p class="text-gray-600 mt-2">APIを簡単に実行して、着信・発信の動作確認ができます。</p>
+        </header>
+
+        <main class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <!-- 着信処理設定カード -->
+            <div class="bg-white p-6 rounded-xl shadow-lg flex flex-col">
+                <h2 class="text-xl font-semibold mb-1">着信処理の設定</h2>
+                <p class="text-sm text-gray-500 mb-4">
+                    テスト用番号: <span class="font-mono bg-gray-200 px-2 py-1 rounded-md text-indigo-600">050-5538-5143</span>
+                </p>
+                <div class="space-y-4 flex-grow">
+                    <div>
+                        <label for="timeToPick" class="block text-sm font-medium text-gray-700">電話を取るまでの時間 (秒)</label>
+                        <input type="number" id="timeToPick" value="0" step="0.1" min="0" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                    </div>
+                    <div>
+                        <label for="incoming-script" class="block text-sm font-medium text-gray-700">電話対応スクリプト</label>
+                        <textarea id="incoming-script" rows="12" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" placeholder="例:&#10;w500&#10;sこんにちは&#10;b1"></textarea>
+                        <p class="text-xs text-gray-500 mt-1">w:待機(ms), s:音声, b:プッシュボタン</p>
+                    </div>
+                    <div class="text-xs text-gray-600 bg-gray-50 p-3 rounded-md">
+                        <strong>備考:</strong> サーバー再起動で設定はリセットされます。テスト日の最初に再設定してください。
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <button id="set-incoming-btn" class="w-full flex justify-center items-center bg-indigo-600 text-white font-bold py-2 px-4 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-300">
+                        <span class="btn-text">設定</span>
+                        <div class="spinner w-4 h-4 border-2 border-white rounded-full ml-2 hidden"></div>
+                    </button>
+                    <p id="incoming-status" class="text-center text-sm h-5 mt-2"></p>
+                </div>
+            </div>
+
+            <!-- 電話の発信カード -->
+            <div class="bg-white p-6 rounded-xl shadow-lg flex flex-col">
+                <h2 class="text-xl font-semibold mb-1">電話の発信</h2>
+                 <p class="text-sm text-gray-500 mb-4">
+                    発信元番号: <span class="font-mono bg-gray-200 px-2 py-1 rounded-md text-green-600">050-3098-0280</span>
+                </p>
+                <div class="space-y-4 flex-grow">
+                     <div>
+                        <label for="phone" class="block text-sm font-medium text-gray-700">発信先の電話番号（ハイフンなし）</label>
+                        <input type="tel" id="phone" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500 sm:text-sm" placeholder="例: 0312345678">
+                    </div>
+                    <div>
+                        <label for="outgoing-script" class="block text-sm font-medium text-gray-700">電話対応スクリプト</label>
+                        <textarea id="outgoing-script" rows="12" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500 sm:text-sm" placeholder="例:&#10;sテスト発信です&#10;w1000"></textarea>
+                        <p class="text-xs text-gray-500 mt-1">w:待機(ms), s:音声, b:プッシュボタン</p>
+                    </div>
+                    <div class="text-xs text-yellow-800 bg-yellow-50 p-3 rounded-md">
+                        <strong>備考:</strong> 初めて再生する音声は生成に時間がかかります。レスポンスが返るまでお待ちください。
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <button id="make-call-btn" class="w-full flex justify-center items-center bg-green-600 text-white font-bold py-2 px-4 rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors duration-300">
+                        <span class="btn-text">電話発信</span>
+                        <div class="spinner w-4 h-4 border-2 border-white rounded-full ml-2 hidden"></div>
+                    </button>
+                    <p id="outgoing-status" class="text-center text-sm h-5 mt-2"></p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // preload.jsから公開された環境変数を取得
+        const API_BASE_URL = window.env.apiUrl;
+
+        const setIncomingBtn = document.getElementById('set-incoming-btn');
+        const makeCallBtn = document.getElementById('make-call-btn');
+        const incomingStatus = document.getElementById('incoming-status');
+        const outgoingStatus = document.getElementById('outgoing-status');
+        const parseScriptToCmdList = (script) => script.trim().split('\n').map(line => line.trim()).filter(line => line).join(',');
+        const updateButtonUI = (button, isLoading, defaultText) => {
+            const buttonText = button.querySelector('.btn-text');
+            const spinner = button.querySelector('.spinner');
+            if (isLoading) {
+                button.disabled = true;
+                button.classList.add('btn-disabled');
+                buttonText.textContent = '通信中...';
+                spinner.classList.remove('hidden');
+            } else {
+                button.disabled = false;
+                button.classList.remove('btn-disabled');
+                buttonText.textContent = defaultText;
+                spinner.classList.add('hidden');
+            }
+        };
+        const showStatus = (statusElement, message, isError = false) => {
+            statusElement.textContent = message;
+            statusElement.className = `text-center text-sm h-5 mt-2 ${isError ? 'text-red-500' : 'text-green-600'}`;
+            setTimeout(() => { statusElement.textContent = ''; }, 5000);
+        };
+        setIncomingBtn.addEventListener('click', async () => {
+            updateButtonUI(setIncomingBtn, true, '設定');
+            incomingStatus.textContent = '';
+            try {
+                if (!API_BASE_URL) throw new Error("API_BASE_URL is not defined. Check your .env file.");
+                const timeToPickSec = document.getElementById('timeToPick').value;
+                const timeToPickMs = Math.round(parseFloat(timeToPickSec) * 1000);
+                const script = document.getElementById('incoming-script').value;
+                const cmdList = parseScriptToCmdList(script);
+                if (!cmdList) { showStatus(incomingStatus, 'スクリプトを入力してください。', true); return; }
+                const params = new URLSearchParams({ method: 'setCallIn', cmdList: cmdList, timeToPick: timeToPickMs });
+                const url = `${API_BASE_URL}?${params.toString()}`;
+                console.log('着信設定APIへリクエスト:', url);
+                const response = await fetch(url);
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                console.log('APIレスポンス:', await response.text());
+                showStatus(incomingStatus, '設定が完了しました。');
+            } catch (error) {
+                console.error('着信設定エラー:', error);
+                showStatus(incomingStatus, 'エラーが発生しました。コンソールを確認してください。', true);
+            } finally {
+                updateButtonUI(setIncomingBtn, false, '設定');
+            }
+        });
+        makeCallBtn.addEventListener('click', async () => {
+            updateButtonUI(makeCallBtn, true, '電話発信');
+            outgoingStatus.textContent = '';
+            try {
+                if (!API_BASE_URL) throw new Error("API_BASE_URL is not defined. Check your .env file.");
+                const phone = document.getElementById('phone').value;
+                const script = document.getElementById('outgoing-script').value;
+                const cmdList = parseScriptToCmdList(script);
+                if (!phone) { showStatus(outgoingStatus, '発信先の電話番号を入力してください。', true); return; }
+                if (!cmdList) { showStatus(outgoingStatus, 'スクリプトを入力してください。', true); return; }
+                const params = new URLSearchParams({ method: 'callOut', phone: phone, cmdList: cmdList });
+                const url = `${API_BASE_URL}?${params.toString()}`;
+                console.log('発信APIへリクエスト:', url);
+                const response = await fetch(url);
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                console.log('APIレスポンス:', await response.text());
+                showStatus(outgoingStatus, '電話を発信しました。');
+            } catch (error) {
+                console.error('発信エラー:', error);
+                showStatus(outgoingStatus, 'エラーが発生しました。コンソールを確認してください。', true);
+            } finally {
+                updateButtonUI(makeCallBtn, false, '電話発信');
+            }
+        });
+    </script>
+</body>
+</html>
